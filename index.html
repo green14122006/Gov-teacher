@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odisha Teacher Appointment Predictor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+body {
+    font-family: 'Orbitron', Arial, sans-serif;
+    background: radial-gradient(circle, #6a00f4, #1a0040);
+    margin:0; padding:0;
+    color:#fff;
+    animation: bgAnimation 15s infinite alternate;
+}
+@keyframes bgAnimation {
+    0%{background: radial-gradient(circle, #6a00f4, #1a0040);}
+    50%{background: radial-gradient(circle, #9b30ff, #2e0040);}
+    100%{background: radial-gradient(circle, #6a00f4, #1a0040);}
+}
+.container {
+    max-width: 1000px;
+    margin: 20px auto;
+    background: rgba(0,0,0,0.85);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 0 20px #ff00ff;
+    transition: transform 0.3s;
+}
+.container:hover { transform: scale(1.02); }
+h1, h2 {
+    color:#ff00ff;
+    text-align:center;
+    text-shadow: 0 0 10px #ff00ff;
+}
+input, select, button {
+    width:100%;
+    padding:12px;
+    margin:5px 0 15px 0;
+    border-radius:8px;
+    border:1px solid #aaa;
+    font-size:16px;
+    background: rgba(255,255,255,0.1);
+    color:#fff;
+}
+input:focus, select:focus {
+    outline:none;
+    border-color:#ff00ff;
+    box-shadow:0 0 10px #ff00ff;
+}
+button {
+    background:#ff00ff;
+    border:none;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition: 0.3s;
+}
+button:hover { background:#e600e6; }
+#predictionBox {
+    background: rgba(0,255,255,0.2);
+    padding:15px;
+    border-radius:8px;
+    font-weight:bold;
+    margin-top:15px;
+    display:none;
+    text-align:center;
+    animation: fadeIn 1s ease-in-out;
+}
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(-10px);}
+    to{opacity:1; transform:translateY(0);}
+}
+.table-container { overflow-x:auto; margin-top:20px; }
+table { border-collapse: collapse; width: 100%; background: rgba(0,0,0,0.5);}
+th, td { border:1px solid #ccc; padding:8px; text-align:center; color:#fff;}
+th { background:#ff00ff; color:white; }
+.district-chart-container { margin-top:30px; }
+p.explain { font-size:14px; color:#ccc; margin:0 0 5px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Odisha Government Teacher Predictor</h1>
+
+<label>District:</label>
+<p class="explain">Select your district to view selection trends over the past years.</p>
+<select id="district" onchange="updateDistrictData()">
+<option value="">Select District</option>
+<option value="Kendrapara">Kendrapara</option>
+<option value="Angul">Angul</option>
+<option value="Balangir">Balangir</option>
+<option value="Balasore">Balasore</option>
+<option value="Bargarh">Bargarh</option>
+<option value="Bhadrak">Bhadrak</option>
+<option value="Bhubaneswar">Bhubaneswar</option>
+<option value="Cuttack">Cuttack</option>
+<option value="Debagarh">Debagarh</option>
+<option value="Dhenkanal">Dhenkanal</option>
+<option value="Gajapati">Gajapati</option>
+<option value="Ganjam">Ganjam</option>
+<option value="Jagatsinghpur">Jagatsinghpur</option>
+<option value="Jajpur">Jajpur</option>
+<option value="Jharsuguda">Jharsuguda</option>
+<option value="Kalahandi">Kalahandi</option>
+<option value="Kandhamal">Kandhamal</option>
+<option value="Kendujhar">Kendujhar</option>
+<option value="Khordha">Khordha</option>
+<option value="Koraput">Koraput</option>
+<option value="Malkangiri">Malkangiri</option>
+<option value="Mayurbhanj">Mayurbhanj</option>
+<option value="Nabarangpur">Nabarangpur</option>
+<option value="Nuapada">Nuapada</option>
+<option value="Puri">Puri</option>
+<option value="Rayagada">Rayagada</option>
+<option value="Sambalpur">Sambalpur</option>
+<option value="Sonepur">Sonepur</option>
+<option value="Sundargarh">Sundargarh</option>
+</select>
+
+<label>Age (years):</label>
+<p class="explain">Enter your current age in years.</p>
+<input type="number" id="age" placeholder="Enter your age">
+
+<label>Experience (years):</label>
+<p class="explain">Enter how many years you have worked as a teacher.</p>
+<input type="number" id="experience" placeholder="Enter teaching experience">
+
+<label>Preparation Time (months):</label>
+<p class="explain">Enter the number of months you have prepared for the government teacher exam.</p>
+<input type="number" id="prepTime" placeholder="Enter preparation time in months">
+
+<button onclick="predict()">Predict Selection %</button>
+<div id="predictionBox"></div>
+
+<h2>District-wise Teacher Selection Table</h2>
+<div class="table-container">
+<table id="districtTable">
+<tr><th>District</th><th>Year</th><th>Vacancies</th><th>Selected</th><th>Applicants</th></tr>
+</table>
+</div>
+
+<h2>District-specific Graph</h2>
+<div id="districtCharts" class="district-chart-container"></div>
+
+</div>
+
+<script>
+// Districts
+const districtsList = ["Kendrapara","Angul","Balangir","Balasore","Bargarh","Bhadrak","Bhubaneswar","Cuttack","Debagarh","Dhenkanal","Gajapati","Ganjam","Jagatsinghpur","Jajpur","Jharsuguda","Kalahandi","Kandhamal","Kendujhar","Khordha","Koraput","Malkangiri","Mayurbhanj","Nabarangpur","Nuapada","Puri","Rayagada","Sambalpur","Sonepur","Sundargarh"];
+
+// Generate sample realistic data
+let data=[];
+districtsList.forEach(d=>{
+  for(let y=2019;y<=2023;y++){
+    const vac=Math.floor(Math.random()*100)+50;
+    const sel=Math.floor(vac*0.8);
+    const app=sel + Math.floor(Math.random()*150)+50;
+    data.push({district:d,year:y,vacancies:vac,selected:sel,applicants:app});
+  }
+});
+
+// Prediction function
+function predict() {
+  const district = document.getElementById("district").value;
+  const age = parseInt(document.getElementById("age").value);
+  const experience = parseInt(document.getElementById("experience").value);
+  const prep = parseInt(document.getElementById("prepTime").value);
+  if(!district || !age || !experience || !prep){
+    alert("Please fill all fields!"); return;
+  }
+  const distData = data.filter(d=>d.district===district);
+  let totalSelected = 0, totalVac =0;
+  distData.forEach(d=>{ totalSelected+=d.selected; totalVac+=d.vacancies; });
+  let baseChance = (totalSelected/totalVac)*50;
+  let expScore = Math.min(experience*2,20);
+  let prepScore = Math.min(prep*1.5,15);
+  let ageScore = age>=25 && age<=35 ? 15 : 5;
+  let totalChance = baseChance + expScore + prepScore + ageScore;
+  totalChance = Math.min(Math.round(totalChance),100);
+  const box = document.getElementById("predictionBox");
+  box.style.display="block";
+  box.innerText = `Estimated Selection Chance: ${totalChance}%`;
+}
+
+// Update table & chart dynamically
+let chartInstance;
+function updateDistrictData(){
+  const district = document.getElementById("district").value;
+  const table = document.getElementById("districtTable");
+  table.innerHTML='<tr><th>District</th><th>Year</th><th>Vacancies</th><th>Selected</th><th>Applicants</th></tr>';
+
+  if(!district) return;
+
+  const distData = data.filter(d=>d.district===district).sort((a,b)=>a.year-b.year);
+  distData.forEach(item=>{
+    const row = table.insertRow();
+    row.insertCell(0).innerText=item.district;
+    row.insertCell(1).innerText=item.year;
+    row.insertCell(2).innerText=item.vacancies;
+    row.insertCell(3).innerText=item.selected;
+    row.insertCell(4).innerText=item.applicants;
+  });
+
+  // Chart
+  const chartContainer = document.getElementById("districtCharts");
+  chartContainer.innerHTML='<canvas id="chart_district"></canvas>';
+  const ctx = document.getElementById("chart_district").getContext("2d");
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels: distData.map(x=>x.year),
+      datasets:[
+        {label:'Vacancies', data: distData.map(x=>x.vacancies), borderColor:'rgba(0,255,255,0.8)', fill:false, tension:0.2},
+        {label:'Selected', data: distData.map(x=>x.selected), borderColor:'rgba(255,0,255,0.8)', fill:false, tension:0.2},
+        {label:'Applicants', data: distData.map(x=>x.applicants), borderColor:'rgba(255,255,0,0.8)', fill:false, tension:0.2},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{title:{display:true,text:district + " Selection Trend", color:'#ff00ff', font:{size:18}}}
+    }
+  });
+}
+
+// Initialize
+updateDistrictData();
+</script>
+</body>
+</html>
